@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>PDD Kit × Rattle｜AI 開發與形式化驗證</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#faf8f1;--ink:#192d32;--muted:#506361;--line:#cccfc5;--accent:#00685c;--wash:#e3eee6;--hot:#a43e1d;color-scheme:light}
+:root[data-mode=dark]{--bg:#122123;--ink:#f1f0e6;--muted:#b6c6bf;--line:#405453;--accent:#85e6cb;--wash:#203836;--hot:#ffab85;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.88 system-ui,sans-serif;overflow-wrap:anywhere}
+main{display:grid;grid-template-columns:211px minmax(0,840px);gap:6%;max-width:1220px;margin:auto;padding:0 4%}
+aside{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:48px 0}
+a{color:var(--accent);text-underline-offset:4px}
+a:hover{text-decoration-thickness:2px}
+button{background:none;color:inherit;border:1px solid var(--line);padding:7px 12px;border-radius:6px;font:15px/1.6 system-ui;cursor:pointer}
+button:hover{background:var(--wash);color:var(--ink)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+.logo{display:flex;align-items:center;gap:10px;color:var(--ink);font:bold 24px monospace;text-decoration:none}
+.logo svg{color:var(--accent)}
+nav{margin:34px 0}
+nav a{display:block;padding:8px 9px;color:var(--muted);text-decoration:none;border-left:2px solid var(--line);font-size:15px}
+nav a:hover,nav a[aria-current]{background:var(--wash);border-color:var(--accent);color:var(--accent)}
+nav b{font:13px monospace;margin-right:11px}
+header,section{padding:46px 0;border-bottom:1px solid var(--line)}
+small,.label{font:600 13px/1.7 ui-monospace,monospace;letter-spacing:.08em;color:var(--accent)}
+h1,h2,h3{line-height:1.35;letter-spacing:-.025em}
+h1{font-size:clamp(38px,5vw,64px);margin:20px 0}
+h1 span{color:var(--accent);display:block;font-size:.74em}
+h2{font-size:clamp(25px,3vw,33px);margin:9px 0 22px}
+h3{font-size:21px;margin:28px 0 10px}
+p{margin:12px 0}
+header p{font-size:19px}
+article{min-width:0}
+code{font:.93em ui-monospace,monospace;background:var(--wash);color:var(--accent);padding:2px 4px}
+figure{margin:22px 0}
+.source{background:#102c30;color:#edf8ef;border-radius:14px;overflow:hidden}
+
+.source figcaption{color:#9ee1cb}
+
+.source figcaption{border-bottom:1px solid #406362;font:14px/1.6 monospace;padding:10px 18px}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.75 ui-monospace,monospace;padding:18px}
+pre b{color:#ffb48a}pre i{color:#8fe6cf;font-style:normal}
+.note{padding:14px 20px;background:var(--wash);border-left:3px solid var(--accent);margin:20px 0}
+table{border-collapse:collapse;width:100%;font-size:16px;margin:20px 0}
+td,th{text-align:left;vertical-align:top;padding:11px 13px;border-bottom:1px solid var(--line)}
+th{background:var(--wash)}td:first-child{width:29%;font-weight:600}
+li{margin:9px 0}ol,ul{padding-left:1.4em}
+.flow{display:flex;align-items:stretch;gap:6px}
+.flow div{background:var(--wash);flex:1;padding:13px;border-top:3px solid var(--accent);font-size:15px}
+.flow b{display:block;color:var(--accent);font-size:17px}
+.flow span{align-self:center;color:var(--hot)}
+.caption,footer{font-size:15px;color:var(--muted)}
+footer{padding:24px 0 56px}
+@media(max-width:870px){
+main{display:block;padding:0 5%}aside{position:static;padding:22px 0 0;max-height:none;display:flex;flex-wrap:wrap;justify-content:space-between}
+nav{order:3;width:100%;display:grid;grid-template-columns:1fr 1fr;margin:18px 0 0}
+nav a{font-size:14px;padding:6px}nav b{margin-right:5px}
+header,section{padding:30px 0}body{font-size:16px}header p{font-size:17px}
+td,th{padding:9px 5px;font-size:15px}pre{font-size:14px;padding:14px}
+.flow{flex-direction:column}.flow span{transform:rotate(90deg);line-height:1}
+}
+@media print{aside,button{display:none}main{display:block}figure,tr{break-inside:avoid}*{print-color-adjust:exact}}
+:root{--warm:#f8e8d9}
+:root[data-mode=dark]{--warm:#402d26}
+h1{font-size:clamp(34px,5vw,64px);letter-spacing:-.045em}
+h1 span{font-size:.58em;color:var(--ink);margin-top:10px}
+h1 b,.p{color:var(--accent)}h1 em,.r{color:var(--hot);font-style:normal}
+.logo{font-size:18px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}
+.pair>div{border-top:3px solid var(--accent);background:var(--wash);padding:18px 20px}
+.pair>div+div{border-color:var(--hot);background:var(--warm)}
+.pair h3{margin:0 0 10px}
+.pair p,.pair li{font-size:16px;margin:8px 0}
+.pair ul{margin-bottom:0}
+.track{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:14px 0}
+.track span{padding:10px;background:var(--bg);border:1px solid var(--line);font-size:15px;text-align:center;align-content:center}
+.track .p,.track .r{font-weight:700;background:var(--wash);border-color:var(--accent)}
+.track .r{background:var(--warm);border-color:var(--hot)}
+th:first-child,td:first-child{width:19%}tbody th{font-weight:600;background:none}
+th+th{width:40.5%}
+.lab{padding:24px;border-radius:14px;background:#112f32;color:#effbf8}
+.lab small{color:#98e6ca}
+.lab h3{margin:6px 0}
+.lab button{color:#fff;border-color:#789997;margin:4px 3px 4px 0}
+.lab button[aria-pressed=true],.lab button:hover{background:#baf6db;color:#102b30}
+.lab button:focus-visible{outline-color:#ffd197}
+.lab p{font-size:15px;color:#d2e3e2}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 10px}
+.nums div{border-top:1px solid #64807d;padding-top:8px;font-size:14px}
+.nums b{display:block;font:600 clamp(19px,3vw,32px)/1.6 monospace}
+output{display:block;color:#ffcf99}
+.timeline{padding-left:22px;border-left:2px solid var(--line)}
+.timeline h3{font-size:18px;margin-bottom:2px;position:relative}
+.timeline h3:before{content:"";position:absolute;width:10px;height:10px;background:var(--accent);left:-28px;top:8px;border-radius:50%}
+.timeline p{margin-top:6px}
+@media(max-width:680px){.pair{grid-template-columns:1fr}.track{grid-template-columns:1fr 1fr}.lab{padding:16px}th,td{font-size:14px}td:first-child{width:18%}.logo{font-size:16px}nav a{font-size:13px}}
+</style>
+</head>
+<body id="top">
+<main>
+<aside>
+<a class="logo" href="#top"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" d="M3 5h9v22H3M29 5h-9v22h9M8 16h16"/></svg>驗證方法比較</a>
+<nav aria-label="章節導覽">
+<a href="#idea"><b>01</b>設計理念</a>
+<a href="#how"><b>02</b>證明到哪一層</a>
+<a href="#case"><b>03</b>免運規則實驗</a>
+<a href="#review"><b>04</b>兩種驗證流程</a>
+<a href="#ai"><b>05</b>AI 為何需要驗證</a>
+<a href="#evidence"><b>06</b>趨勢與證據</a>
+<a href="#choose"><b>07</b>情境與取捨</a>
+<a href="#start"><b>08</b>團隊如何試行</a>
+<a href="#sources"><b>09</b>來源與延伸閱讀</a>
+</nav>
+<button id="theme" aria-pressed="false">深色模式</button>
+</aside>
+<article>
+<header>
+<small>FIELD NOTES　 /　 FORMAL VERIFICATION　 /　 2026.12</small>
+<h1><b>PDD Kit</b> × <em>Rattle</em><span>AI 寫完程式，誰來檢查它符合需求？</span></h1>
+<p>假設 AI 改了結帳程式，所有運費測試都通過，顧客卻在折扣後拿到不該有的免運。要抓到這個錯，得先問兩件事。你把哪條規則交給機器檢查？證明一路涵蓋到哪裡？</p>
+<div class="pair">
+<div><h3 class="p">PDD Kit｜從需求往下追</h3><p>在既有專案裡，讓開發者與 AI 先釐清規則，再選用驗證器，將證明、測試和假設帶進程式碼審查與 CI。</p><a href="pdd-kit-guide.html">閱讀 PDD Kit 導讀 ↗</a></div>
+<div><h3 class="r">Rattle｜從程式往下追</h3><p>將合約和證明納入語言與編譯器，研究如何把中間表示的保證延伸到 x86-64 Linux 模型上的執行檔行為。</p><a href="rattle-guide.html">閱讀 Rattle 導讀 ↗</a></div>
+</div>
+<div class="caption">想替既有 C# 專案做小規模驗證，可先看<a href="#start">試行步驟</a>。想理解證明的限制，從<a href="#case">免運實驗</a>開始。主文與實驗都能離線使用。</div>
+</header>
+<section id="idea">
+<small>01　 /　 DESIGN</small>
+<h2>同樣想增加信心，介入的位置不同</h2>
+<p><strong>形式化驗證（Formal Verification）</strong>把希望成立的性質寫成有精確語意的規格，再透過邏輯推導或系統化檢查模型，判斷程式或模型在指定假設下是否滿足規格。每一項結論都應指得出對象、性質與前提。</p>
+<p><a href="https://githubnext.com/projects/pdd-kit/">Microsoft Research 與 GitHub Next 的 PDD Kit</a> 關心團隊如何從日常需求取得可重複檢查的證據。<a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/README.md">Anthropic 的 Rattle</a> 則把系統語言、證明助理和目標機器模型一起設計，讓最佳化後的行為也有形式化說明。</p>
+<table><thead><tr><th>比較面向</th><th class="p">PDD Kit</th><th class="r">Rattle</th></tr></thead><tbody>
+<tr><th scope="row">交付內容</th><td>代理技能、命令列工具、驗證後端整合及審查流程。</td><td>類 Rust 語言、編譯器、程式邏輯、AnTT 與機器模型。</td></tr>
+<tr><th scope="row">從哪開始</th><td>既有流程裡容易誤解的一條規則，例如折扣與門檻的順序。</td><td>函式合約、型別與記憶體語意，例如如何安全取用一個元素。</td></tr>
+<tr><th scope="row">AI 做什麼</th><td>追蹤呼叫鏈、提出邊界問題、草擬規格、補證明並整理結果。</td><td>可協助寫程式、合約與證明。證明是否成立由 AnTT 檢查，流程不要求使用 AI。</td></tr>
+<tr><th scope="row">人做什麼</th><td>拍板業務含義，審核範圍、假設、未覆蓋的路徑與變更。</td><td>審核數學規格、語意定義、外部假設與定理適用條件。</td></tr>
+<tr><th scope="row">導入單位</th><td>可從受支援語言的單一入口試行，各語言能力有別。</td><td>需要符合其語言、工具鏈與目標平台。Rust 方言能協助起步，但一般 Cargo 專案不能直接視為已驗證。</td></tr>
+</tbody></table>
+<div class="note">兩者可以互相借鏡。用 PDD 的方式釐清「要證明什麼」，再用 Rattle 的問題意識追問「產物保存了什麼」。本文沒有假設 PDD Kit 具備可直接呼叫 Rattle 的後端。</div>
+</section>
+<section id="how">
+<small>02　 /　 PROOF BOUNDARIES</small>
+<h2>「通過」到底是哪一層通過？</h2>
+<p>以下用 PDD Kit 的 C# 路徑和 Rattle 的完整驗證建置對照。著色表示該路徑主要檢查的對象，空白處標出需要另外審查的部分。格數沒有代表強度或覆蓋率。</p>
+<h3 class="p">PDD Kit　／　C# 方法合約</h3>
+<div class="track"><span>人確認意圖</span><span>信任 palcs 轉譯</span><span class="p">F* 檢查 Pulse 模組</span><span>另核對 .NET 產物</span></div>
+<p>在實際 C# 成員以 <code>[Requires]</code>、<code>[Ensures]</code> 描述條件。palcs 將受支援的程式和規格轉成 Pulse 模組，配套的 F* 檢查證明。若條件編譯讓送驗版本和 Release 不一致，還要對照實際組件。這條證明本身沒有驗證整套 JIT 與 CPU。</p>
+<p>換成 Rust 可能由 Verus 驗證。若驗證的是協定或狀態機模型，還要用測試對照實作。模型滿足性質，不能單憑這點推出產品程式完全實現模型。詳見<a href="https://www.microsoft.com/en-us/research/project/pdd-kit/">官方驗證說明</a>與<a href="https://github.com/githubnext/pdd-kit/blob/669208890009047e686b40896cb8097e1527f22c/apps/codex/.plugin-root/skills/pulse-csharp/SKILL.md"> C# 檢查要求</a>。</p>
+<h3 class="r">Rattle　／　從 MIR 到執行檔</h3>
+<div class="track"><span>信任前端轉換</span><span class="r">驗證 MIR 合約</span><span class="r">後端定理銜接機器模型</span><span>信任模型符合實機</span></div>
+<p>前端把原始碼轉為中間表示 MIR。編譯器依借用檢查結果組織推導，產生待證目標，由自動策略或作者補齊，AnTT 檢查證明項。即便進入 <code>unsafe</code>，仍需交代記憶體操作為何成立。</p>
+<p><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/compiler/backend/refinement/README.md">後端定理 IsCompiledFrom</a> 在指定前提下把執行檔在模型中的公平執行對應到 MIR 的公平執行，包括可觀察的系統呼叫與結束方式。含外部程式碼的程式不在這項定理範圍內。堆疊耗盡仍可中止，模型也未經證明與實機完全相同。</p>
+<div class="note"><strong>兩種「沒有成功」要分開。</strong>找到一筆違反規格的合法輸入，就有具體反例。若只是驗證器逾時、推理缺少引理或遇到不支援的語法，只能說尚未證明。把後者寫成「已經找到錯誤」也會誤導審查者。</div>
+</section>
+<section id="case">
+<small>03　 /　 INTERACTIVE EXAMPLE</small>
+<h2>同一筆訂單，為何運費函式正確仍會少收錢？</h2>
+<p>規則以整數美分計算。折後滿 5,000 美分免運，未滿收 500 美分。入口只接受 <code>0 ≤ 折扣 ≤ 小計</code>。下面故意保留兩種常見錯誤，切換實作與訂單，觀察函式收到的金額。</p>
+<figure class="lab">
+<small>CHECKOUT　 /　 離線互動</small>
+<h3>選擇實作</h3>
+<div id="variant" role="group" aria-label="實作版本"><button aria-pressed="false">門檻用 &gt;</button><button aria-pressed="true">漏扣折扣</button><button aria-pressed="false">兩處都修正</button></div>
+<h3>選擇訂單</h3>
+<div id="order" role="group" aria-label="小計及折扣，單位為美元"><button aria-pressed="false">$49.99</button><button aria-pressed="false">$50.00</button><button aria-pressed="true">$50 − $10</button><button aria-pressed="false">$60 − $10</button></div>
+<div class="nums"><div>折後金額<b id="net">$40.00</b></div><div>傳給 Fee<b id="arg">$50.00</b></div><div>實收 / 應收<b id="fees">$0 / $5</b></div></div>
+<output aria-live="polite" id="result">這筆少收 $5。Fee 對收到的 $50 算對了，Checkout 卻傳入折扣前的金額。</output>
+<p id="scope">檢查範圍：Fee 的門檻正確，但 Checkout 的折後規則有反例。</p>
+<small>JavaScript 只計算選取的案例，沒有呼叫形式化驗證器。</small>
+</figure>
+<h3>把兩項保證分開寫</h3>
+<figure class="source"><figcaption>數學規格示意　 /　不是工具可直接編譯的語法</figcaption><pre><b>Fee</b>(t)
+  前提   t ≥ 0
+  保證   結果 = <i>若 t ≥ 5000 則 0，否則 500</i>
+
+<b>Checkout</b>(s, d)
+  前提   0 ≤ d ≤ s
+  保證   結果 = <i>若 s − d ≥ 5000 則 0，否則 500</i></pre></figure>
+<p>當 <code>s = 5000</code>、<code>d = 1000</code>，錯誤版呼叫 Fee(5000)，回傳 0 恰好滿足 Fee 的規格。但 Checkout 的合約要求 500。只證明最底層的方法，兩套工具都無法從那個局部結論推得業務流程正確。</p>
+<p>若只測小計 $60、折扣 $10，折扣前後都符合免運，還會掩蓋傳錯參數的缺陷。選案例時要讓錯誤實作和正確實作產生不同答案。</p>
+</section>
+<section id="review">
+<small>04　 /　 WORKFLOW</small>
+<h2>換成兩套工具，開發者各要做什麼？</h2>
+<p>沿用上面的同一份數學規格。左側以現有 C# 程式為起點，右側是假設用 Rattle 重寫純計算核心的推演。兩者都沒有實際送驗。</p>
+<div class="pair">
+<div><h3 class="p">PDD Kit 的流程</h3><ol>
+<li><b>pdd-plan</b> 找出 Checkout 呼叫 Fee 的位置，請負責人決定折扣順序、等號與非法折扣的處理方式。</li>
+<li><b>pdd-prove</b> 把兩份合約掛到實際成員。除了檢查一般輸入，再用指定答案測試規格能否推出折後 $40 應收 $5。</li>
+<li><b>查證據</b> 核對 palcs 診斷及 F* 完成的模組。若略過證明或直接假設了結論，即使命令成功也要標明。</li>
+<li><b>pdd-ship</b> 把檢查接入 CI，交代哪些入口已證明、哪些只有測試，以及優惠券服務仍需哪些假設。</li>
+</ol></div>
+<div><h3 class="r">Rattle 的流程</h3><ol>
+<li><b>定義資料</b> 用 u32 表示美分。在 specs 中以自然數定義折後運費，為兩個函式分別寫合約。</li>
+<li><b>處理算術</b> 由 d ≤ s 推出 s − d 不會下溢。若折扣來自外部，就在呼叫前驗證這個條件。</li>
+<li><b>組合證明</b> 將 t 替換成 s − d，利用 Fee 的回傳保證推得 Checkout 的結果。若誤傳 s，便無法對所有合法折扣完成推導。</li>
+<li><b>檢查整體</b> 完整建置最終程式，審查 main 的合約、未證明的模組及是否呼叫外部程式碼，再判斷後端定理能否適用。</li>
+</ol></div>
+</div>
+<p><strong>非法輸入仍要有設計。</strong>假設優惠券服務回傳比小計更大的折扣，這筆資料已在規格外。產品可以選擇拒絕、回報錯誤或另訂折扣上限。選定後應把處理行為寫進入口規格，不能靠一條前提讓使用者永遠遇不到它。</p>
+<p>同樣的推理也能套回 <a href="rattle-guide.html#vec">Vec.at</a>。證明存取函式在索引合法時能安全讀取，呼叫端仍須證明索引小於長度。這和 Checkout 必須證明折扣不會造成下溢，是同一種責任分工。</p>
+</section>
+<section id="ai">
+<small>05　 /　 AI DEVELOPMENT</small>
+<h2>為什麼 AI 開發流程開始重視形式化驗證？</h2>
+<p>AI 同時改變了驗證的需求和成本。一方面，代理能快速產生跨檔案修改，審查者更需要一份精確說明，知道這次變更守住哪些規則。另一方面，代理也能幫忙寫過去昂貴的規格與證明。這兩股力量讓形式化方法更值得在特定任務試用。</p>
+<h3>一、產生程式很快，確認意圖仍需人判斷</h3>
+<p>「滿 50 免運」只要幾個字，卻沒有交代折扣、稅額、幣別與捨入。若程式與測試都由同一代理依同一個誤解生成，兩者可能完全一致。把「折後」寫進入口合約，讓業務負責人能在讀整份修改前就找到關鍵決策。</p>
+<h3>二、驗證器能給代理可重複檢查的回饋</h3>
+<p>第二個模型給出的肯定仍是判斷。驗證器則能按同一份規格重查每次修改。若少了算術上界，代理可以補一段推理；若合法反例推翻保證，就要修實作，或回頭請人釐清需求。</p>
+<figure class="flow" aria-label="代理協作流程"><div><b>人定規則</b>核准假設與反例</div><span>→</span><div><b>AI 提案</b>程式、合約與證明</div><span>→</span><div><b>工具檢查</b>找出未解目標</div><span>→</span><div><b>團隊審查</b>修正後交 CI 重查</div></figure>
+<div class="note"><strong>最重要的防線是審查規格變更。</strong>假設代理為了通過檢查，把折扣限制改成 d = 0，新的證明可能成立，卻已排除所有優惠券。將前提收緊、保證放寬、加入假設和跳過模組視為需要單獨說明的變更。</div>
+<h3>三、AI 能分擔證明工作，重複修改才有機會回本</h3>
+<p>產生註記、拆分目標、尋找可用引理和更新證明，都可能由代理協助。若一條結帳規則每週都改，已審過的合約能反覆使用。若需求每天重新定義，團隊反而可能一直重寫規格。模型用量、驗證時間和人工審核都要列入成本。</p>
+<h3>四、不同風險需要不同證據</h3>
+<table><thead><tr><th>方法</th><th>可回答的問題</th><th>仍缺少什麼</th></tr></thead><tbody>
+<tr><td>單元測試</td><td>這筆折扣是否正確？</td><td>未執行的輸入組合。</td></tr>
+<tr><td>性質測試</td><td>生成很多組合法訂單，能否找到違反規則的例子？</td><td>一般抽樣未找到反例，仍不能推得所有輸入都正確。</td></tr>
+<tr><td>模型檢查</td><td>在建模的狀態與轉移下，有沒有重複扣款的路徑？</td><td>需交代模型、搜尋界限及實作如何對應。</td></tr>
+<tr><td>演繹驗證</td><td>在指定語意與前提下，每次正常回傳是否符合合約？</td><td>規格是否符合需求、終止條件與外部假設仍要審查。</td></tr>
+<tr><td>端對端測試</td><td>瀏覽器顯示、服務回應與帳單是否一致？</td><td>有限情境之外的行為仍待確認。</td></tr>
+</tbody></table>
+<p>這些例子驗證的是<strong>AI 參與開發的軟體</strong>。即使每次提交都通過指定合約，也無法推出生成程式的模型往後不會出錯。</p>
+</section>
+<section id="evidence">
+<small>06　 /　 EVIDENCE</small>
+<h2>公開案例能支持多大的結論？</h2>
+<div class="timeline">
+<h3>2011 起 ＋ 2015 發表　｜　AWS 的設計驗證</h3>
+<p><a href="https://www.amazon.science/publications/how-amazon-web-services-uses-formal-methods">AWS 工程團隊的經驗報告</a>記錄了如何在關鍵系統設計中採用形式規格與模型檢查。早在生成式 AI 普及前，工程團隊就有這類需求。</p>
+<h3>2026 年 10 月　｜　Anthropic 與 Theorem 的實驗</h3>
+<p><a href="https://www.anthropic.com/research/formal-verification">研究團隊報告</a>，經過修補後，他們針對 123 個 OSS-Fuzz 函式庫中的 239 個入口，在指定模型下證明大小不超過 64 MB 的輸入不會導致崩潰。Claude 撰寫證明，Rocq 核心檢查。這項工作採用單執行緒、固定記憶體預算、靜態連結的 RISC-V Linux 模型。</p>
+<p>這項結果展示 AI 能協助大規模撰寫證明。即使程式對所有研究範圍內的輸入都不崩潰，仍可能回傳錯誤答案。這也是一項獨立研究，使用的架構和證明工具與 Rattle 不同。</p>
+<h3>2026 年 11 月　｜　GitHub Next 公開 PDD Kit</h3>
+<p><a href="https://githubnext.com/projects/pdd-kit/">專案介紹</a>將人審查意圖、代理協助證明、驗證器重查和 PR 證據放在同一個流程。<a href="https://www.microsoft.com/en-us/research/project/pdd-kit/">Microsoft Research</a> 把它定位為持續開發的研究原型。</p>
+<h3>本次閱讀版本　｜　Rattle 的語言研究</h3>
+<p><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/README.md">專案說明</a>把模型協助大型證明列為設計動機之一，也公開其驗證後端與限制。研究預覽標示未維護，不能據此推論已有廣泛生產部署。</p>
+</div>
+<div class="note"><strong>證據支持的結論：</strong>從研究實驗、語言設計到開發代理工具，已有多條路線探索 AI 與形式化驗證的結合。這些來源沒有提供具代表性的團隊採用率，也沒有把維護成本與一般測試做跨專案對照，因此無法斷言業界都在用，或導入一定更省錢。</div>
+</section>
+<section id="choose">
+<small>07　 /　 DECISION GUIDE</small>
+<h2>如何按情境選擇？</h2>
+<div class="pair">
+<div><h3 class="p">PDD Kit 的取捨</h3><p><b>優勢</b>　可保留既有語言與工程流程，從單一規則開始，並把已證明、已測試與仍需信任的部分列給審查者。</p><p><b>代價</b>　不同後端支援程度不一。遇到外部服務、框架或不支援的語法，需要另設邊界。維護代理工具、驗證器與 CI 都有成本。</p></div>
+<div><h3 class="r">Rattle 的取捨</h3><p><b>優勢</b>　語言、所有權推理與後端定理相互銜接，可研究底層記憶體操作與最佳化如何保持語意。</p><p><b>代價</b>　需學習新語言與 AnTT，底層證明可能很長。目標限 x86-64 Linux，前端仍需信任，官方列有已知問題，不宜正式部署。</p></div>
+</div>
+<table><thead><tr><th>需求</th><th>建議起點</th><th>理由與保留項目</th></tr></thead><tbody>
+<tr><td>C# 運費、費率或額度</td><td>小規模試用 PDD Kit</td><td>先選純計算入口。外部查價、資料庫與畫面顯示保留整合測試。</td></tr>
+<tr><td>研究向量、指標或編譯器</td><td>閱讀 Rattle 的 Vec 與 exprc</td><td>能一路追蹤合約、所有權、MIR 與機器模型，適合研究與教學。</td></tr>
+<tr><td>多服務重試、併發與重複扣款</td><td>先建狀態模型，再驗證關鍵程式</td><td>單一函式的回傳值不足以描述跨服務次序，還要測試模型與實作的一致性。</td></tr>
+<tr><td>頻繁調整的 UI 原型</td><td>先用視覺、無障礙與端對端測試</td><td>優先取得使用者回饋。若畫面含金額計算，可把穩定規則抽出單獨驗證。</td></tr>
+</tbody></table>
+</section>
+<section id="start">
+<small>08　 /　 PILOT</small>
+<h2>既有 .NET 團隊如何評估效益？</h2>
+<p>用同一個 Checkout 做一次小型試行。先保留原本的測試與審查，再觀察加入合約後多發現哪些錯誤、每次變更多花多少時間。</p>
+<ol>
+<li><strong>先定範圍。</strong>金額單位、折扣順序、邊界和非法輸入由人確認。記錄外部優惠券服務可以相信到哪裡。</li>
+<li><strong>留下基準。</strong>記錄原有 CI 耗時與既有案例。在隔離的教學版本，分別讓門檻漏掉等號、讓 Checkout 漏扣折扣，檢查哪些測試會失敗。</li>
+<li><strong>增加合約。</strong>以相同變體重查 Fee 和 Checkout。預期第一個錯誤在 Fee 就能發現，第二個需要入口保證。把逾時、缺少依賴和真正的反例分開記錄。</li>
+<li><strong>檢查失敗方式。</strong>查看證明是否被略過、是否新增不合理的假設、規格能否推出指定答案，以及實際出貨組件是否對應送驗來源。</li>
+<li><strong>再決定要不要擴大。</strong>比較多攔下的錯誤、人工審核時間、模型費用、CI 增量與日後修改證明的成本。若大部分邏輯都落在未檢查的假設裡，應先縮小範圍。</li>
+</ol>
+<figure class="source"><figcaption>可交給開發代理的第一個任務　 /　先審查，再決定是否執行</figcaption>
+<pre>請沿著 Checkout 到 Fee 的呼叫路徑，
+列出折扣順序、免運邊界、輸入前提與外部依賴。
+給我一筆 Fee 正確但 Checkout 錯誤的反例。
+把建議的合約、需要執行的測試和仍需信任的條件分開。
+在我確認規格前，先不要修改程式或安裝工具。</pre></figure>
+</section>
+<section id="sources">
+<small>09　 /　 SOURCES</small>
+<h2>來源與延伸閱讀</h2>
+<p>技術比較沿用兩份本機導讀的版本，便於對照。趨勢部分依公開文章及作者自述，文中試行建議與互動試算為教學設計。</p>
+<ul>
+<li><a href="pdd-kit-guide.html#s6">本機 PDD Kit 驗證報告解讀</a> · <a href="https://github.com/githubnext/pdd-kit/blob/669208890009047e686b40896cb8097e1527f22c/README.md">上游 README（6692088）</a> · <a href="https://github.com/githubnext/pdd-kit/blob/669208890009047e686b40896cb8097e1527f22c/packages/core/docs/proof-backends.md">驗證後端</a> · <a href="https://github.com/githubnext/pdd-kit/blob/669208890009047e686b40896cb8097e1527f22c/apps/codex/.plugin-root/skills/pdd-ship/SKILL.md">CI 與交付</a>。</li>
+<li><a href="rattle-guide.html#limits">本機 Rattle 保證與限制</a> · <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md">編譯器（3237c14）</a> · <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md">合約語法</a> · <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md">信任邊界</a> · <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt/README.md">AnTT</a>。</li>
+<li><a href="#evidence">回到案例與原始報告</a>，核對研究所涵蓋的輸入、模型和工具。</li>
+</ul>
+</section>
+<footer><a href="#top">↑ 回到開頭</a>　 ·　 PDD KIT × RATTLE　 /　繁體中文比較指南</footer>
+</article>
+</main>
+<script>
+const orders=[[4999,0],[5000,0],[5000,1000],[6000,1000]];
+const variants=[...document.querySelectorAll('#variant button')];
+const cases=[...document.querySelectorAll('#order button')];
+let version=1, current=2;
+const dollars=cents=>'$'+(cents/100).toFixed(2);
+function render(){
+  const [subtotal,discount]=orders[current];
+  const net=subtotal-discount, arg=version===1 ? subtotal : net;
+  const actual=(version===0 ? arg>5000 : arg>=5000) ? 0 : 500;
+  const expected=net>=5000 ? 0 : 500;
+  document.querySelector('#net').textContent=dollars(net);
+  document.querySelector('#arg').textContent=dollars(arg);
+  document.querySelector('#fees').textContent='$'+actual/100+' / $'+expected/100;
+  document.querySelector('#result').textContent=actual!==expected
+    ? (version===0?'多收 $5。折後剛好達標，嚴格大於排除了等號。':'少收 $5。Fee 對收到的金額算對了，Checkout 卻傳入折扣前的金額。')
+    : (arg!==net?'結果碰巧正確。折扣前後都免運，這筆測試抓不到傳錯金額。':'這筆金額正確。單一案例無法證明所有合法訂單都正確。');
+  document.querySelector('#scope').textContent=[
+    '檢查 Fee 就能找到反例。試試剛好 $50 的訂單。',
+    'Fee 的門檻正確，但 Checkout 有反例。試試 $50 減 $10。',
+    '此版本依折後金額計算且包含等號。網頁只試算選定輸入。'
+  ][version];
+  variants.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===version)));
+  cases.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
+}
+variants.forEach((b,i)=>b.onclick=()=>{version=i;render()});
+cases.forEach((b,i)=>b.onclick=()=>{current=i;render()});
+render();
+const theme = document.querySelector('#theme');
+function setTheme(dark) {
+  document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+  theme.setAttribute('aria-pressed', String(dark));
+}
+setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+theme.onclick = () => setTheme(document.documentElement.dataset.mode !== 'dark');
+
+const links = [...document.querySelectorAll('nav a')];
+const sections = links.map(link => document.querySelector(link.hash));
+function markSection(){
+  const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+  const index = bottom ? sections.length - 1 : sections.filter(s => s.getBoundingClientRect().top <= 90).length - 1;
+  links.forEach((a,i) => i === index ? a.setAttribute('aria-current','location') : a.removeAttribute('aria-current'));
+}
+addEventListener('scroll',markSection,{passive:true});
+addEventListener('resize',markSection);
+markSection();
+</script>
+</body>
+</html>
