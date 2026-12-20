@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Rattle 深讀指南｜從向量索引到機器碼</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#faf8f1;--ink:#192d32;--muted:#506361;--line:#cccfc5;--accent:#00685c;--wash:#e3eee6;--hot:#a43e1d;color-scheme:light}
+:root[data-mode=dark]{--bg:#122123;--ink:#f1f0e6;--muted:#b6c6bf;--line:#405453;--accent:#85e6cb;--wash:#203836;--hot:#ffab85;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.88 system-ui,sans-serif;overflow-wrap:anywhere}
+main{display:grid;grid-template-columns:211px minmax(0,840px);gap:6%;max-width:1220px;margin:auto;padding:0 4%}
+aside{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:48px 0}
+a{color:var(--accent);text-underline-offset:4px}
+a:hover{text-decoration-thickness:2px}
+button{background:none;color:inherit;border:1px solid var(--line);padding:7px 12px;border-radius:6px;font:15px/1.6 system-ui;cursor:pointer}
+button:hover{background:var(--wash);color:var(--ink)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+.logo{display:flex;align-items:center;gap:10px;color:var(--ink);font:bold 24px monospace;text-decoration:none}
+.logo svg{color:var(--accent)}
+nav{margin:34px 0}
+nav a{display:block;padding:8px 9px;color:var(--muted);text-decoration:none;border-left:2px solid var(--line);font-size:15px}
+nav a:hover,nav a[aria-current]{background:var(--wash);border-color:var(--accent);color:var(--accent)}
+nav b{font:13px monospace;margin-right:11px}
+header,section{padding:46px 0;border-bottom:1px solid var(--line)}
+small,.label{font:600 13px/1.7 ui-monospace,monospace;letter-spacing:.08em;color:var(--accent)}
+h1,h2,h3{line-height:1.35;letter-spacing:-.025em}
+h1{font-size:clamp(38px,5vw,64px);margin:20px 0}
+h1 span{color:var(--accent);display:block;font-size:.74em}
+h2{font-size:clamp(25px,3vw,33px);margin:9px 0 22px}
+h3{font-size:21px;margin:28px 0 10px}
+p{margin:12px 0}
+header p{font-size:19px}
+article{min-width:0}
+code{font:.93em ui-monospace,monospace;background:var(--wash);color:var(--accent);padding:2px 4px}
+figure{margin:22px 0}
+.lab,.source{background:#102c30;color:#edf8ef;border-radius:14px;overflow:hidden}
+.lab{padding:clamp(17px,3vw,32px);background-image:radial-gradient(#badccc18 1px,transparent 1px);background-size:16px 16px}
+.lab small,.source figcaption{color:#9ee1cb}
+.lab h3{margin:6px 0 16px}
+.lab button{color:#d9f8f0;border-color:#678987;margin:4px 5px 4px 0;font:16px/1.6 monospace;min-width:44px}
+.lab button:hover,.lab button[aria-pressed=true]{color:#102c30;background:#a2efd3}
+.lab :focus-visible{outline-color:#ffbe93}
+.cells{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:16px 0}
+.cells div{border:1px solid #5a7776;border-radius:6px;text-align:center;padding:9px 0;font:13px/1.6 monospace;color:#b9d2cd}
+.cells strong{display:block;font-size:24px;color:#fff}
+.cells div:nth-child(n+4){border-style:dashed}
+.cells .sel{background:#245d55;box-shadow:inset 0 0 0 2px #91f1cc}
+.cells .sel:nth-child(n+4){background:#743b29;box-shadow:inset 0 0 0 2px #ffc19c}
+output{display:block;color:#ffd2a7;min-height:3.8em}
+.source figcaption{border-bottom:1px solid #406362;font:14px/1.6 monospace;padding:10px 18px}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.75 ui-monospace,monospace;padding:18px}
+pre b{color:#ffb48a}pre i{color:#8fe6cf;font-style:normal}
+.note{padding:14px 20px;background:var(--wash);border-left:3px solid var(--accent);margin:20px 0}
+table{border-collapse:collapse;width:100%;font-size:16px;margin:20px 0}
+td,th{text-align:left;vertical-align:top;padding:11px 13px;border-bottom:1px solid var(--line)}
+th{background:var(--wash)}td:first-child{width:29%;font-weight:600}
+li{margin:9px 0}ol,ul{padding-left:1.4em}
+.flow{display:flex;align-items:stretch;gap:6px}
+.flow div{background:var(--wash);flex:1;padding:13px;border-top:3px solid var(--accent);font-size:15px}
+.flow b{display:block;color:var(--accent);font-size:17px}
+.flow span{align-self:center;color:var(--hot)}
+.caption,footer{font-size:15px;color:var(--muted)}
+footer{padding:24px 0 56px}
+@media(max-width:870px){
+main{display:block;padding:0 5%}aside{position:static;padding:22px 0 0;max-height:none;display:flex;flex-wrap:wrap;justify-content:space-between}
+nav{order:3;width:100%;display:grid;grid-template-columns:1fr 1fr;margin:18px 0 0}
+nav a{font-size:14px;padding:6px}nav b{margin-right:5px}
+header,section{padding:30px 0}body{font-size:16px}header p{font-size:17px}
+td,th{padding:9px 5px;font-size:15px}pre{font-size:14px;padding:14px}
+.flow{flex-direction:column}.flow span{transform:rotate(90deg);line-height:1}
+}
+@media print{aside,button{display:none}main{display:block}figure,tr{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+</head>
+<body id="top">
+<main>
+<aside>
+<a class="logo" href="#top"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" d="M12 4H4v28h8M24 4h8v28h-8M10 17l6 6 11-12"/></svg>Rattle</a>
+<nav aria-label="章節導覽">
+<a href="#intent"><b>01</b>設計意圖</a>
+<a href="#logic"><b>02</b>合約與證明</a>
+<a href="#arch"><b>03</b>編譯架構</a>
+<a href="#src"><b>04</b>原始碼地圖</a>
+<a href="#syntax"><b>05</b>語法與推理</a>
+<a href="#usage"><b>06</b>建置與使用</a>
+<a href="#vec"><b>07</b>追蹤 Vec.at</a>
+<a href="#limits"><b>08</b>保證與限制</a>
+<a href="#refs"><b>09</b>延伸閱讀</a>
+</nav>
+<button id="theme" aria-pressed="false">深色模式</button>
+</aside>
+<article>
+<header>
+<small>ANTHROPIC　/　RESEARCH PREVIEW　 ·　3237c14</small>
+<h1>Rattle 深讀指南<span>從向量索引到機器碼</span></h1>
+<p>一個長度為 3 的向量，為什麼可以不檢查邊界就直接讀取記憶體？在 Rattle 的範例裡，呼叫端得先證明索引合法。沿著這個例子，可以一路看見程式、合約和處理器模型之間的關係。</p>
+<figure class="lab">
+<small>INDEX LAB　 /　 離線推理練習</small>
+<h3>試試看，迴圈能呼叫 at(i) 嗎？</h3>
+<div role="group" aria-label="選擇索引" id="pick"><button aria-pressed="false">0</button><button aria-pressed="false">1</button><button aria-pressed="true">2</button><button aria-pressed="false">3</button><button aria-pressed="false">4</button></div>
+<div class="cells" aria-label="向量只有前三格，虛線代表範圍外"><div>i = 0<strong>17</strong></div><div>i = 1<strong>42</strong></div><div class="sel">i = 2<strong>86</strong></div><div>i = 3<strong>×</strong></div><div>i = 4<strong>×</strong></div></div>
+<output id="verdict" aria-live="polite">2 ≤ 3 且 2 ≠ 3，所以 2 &lt; 3。可借用值為 86 的元素。</output>
+<small>len = 3　·　虛線表示超出長度　·　網頁模擬，未執行 Rattle</small>
+</figure>
+<div class="caption">第一次閱讀可從第 01 章開始。熟悉 Rust 的讀者可直接看 <a href="#syntax">合約語法</a> 或 <a href="#vec">手寫證明</a>。僅來源連結需要網路。</div>
+</header>
+<section id="intent">
+<small>01　 /　 PURPOSE</small>
+<h2>為什麼要把證明帶到機器碼？</h2>
+<p>想像你審查一段 AI 產生的向量程式。測試能確認讀第 2 格得到 86，卻只涵蓋一份資料。你真正需要的規則是「對任意向量和合法索引，回傳的參照指向該位置的元素」。即使實作改用指標運算，這條規則也應該成立。</p>
+<p><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/README.md">Anthropic 的 Rattle</a> 是一門語法接近 Rust 的依值型別系統程式語言。作者預期 AI 可以協助撰寫愈來愈複雜的程式和證明，讓人把審查精力放在規格、假設與工具的可信度上。專案同時追求快速增量編譯和高效能執行檔，這些是設計目標，本文沒有重跑效能測試。</p>
+<table><thead><tr><th>你想知道什麼</th><th>需要什麼證據</th></tr></thead><tbody>
+<tr><td>讀取是否安全？</td><td>索引在界內，該位置有已初始化的元素，借用期間仍可讀取。</td></tr>
+<tr><td>結果是否正確？</td><td>回傳值與規格中的第 i 項相符。永遠回傳第一項可能讀得很安全，卻答錯問題。</td></tr>
+<tr><td>最佳化後還成立嗎？</td><td>後端需把機器模型上的執行行為對回中間表示的行為，並清楚列出例外。</td></tr>
+</tbody></table>
+<div class="note"><strong>研究預覽。</strong>官方標示此版本已停止維護，未經安全稽核。適合研究語言和驗證設計，請勿用於正式部署或處理不受信任的程式。</div>
+</section>
+<section id="logic">
+<small>02　 /　 CONTRACTS</small>
+<h2>先分清楚誰要證明什麼</h2>
+<p>把函式當作一份雙方約定。<code>requires</code> 是呼叫前必須成立的前提。<code>ensures</code> 是實作在正常回傳時承諾的結論。前者在每個已驗證的呼叫點產生證明責任，後者讓呼叫者能直接使用結論，不必展開整個函式。</p>
+<figure class="flow" aria-label="合約分工"><div><b>呼叫端</b>由已知事實證明 P</div><span>→</span><div><b>函式本體</b>假設 P，推導回傳時的 Q</div><span>→</span><div><b>後續程式</b>把 Q 當成新的已知事實</div></figure>
+<h3>AnTT 如何檢查推理？</h3>
+<p><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt/README.md">AnTT</a> 是採用立方型別理論的證明助理。依值型別允許型別提及具體的值，例如「索引 i 小於清單 xs 的長度」。換一個 i，待證的命題也跟著改變。把命題視為型別，就能把一份證明視為符合該型別的值。</p>
+<p>編譯器把待證事項整理成欄位。自動策略可以嘗試填入證明，作者也能手寫。AnTT 再檢查產生的證明項。若留下未解的目標，可能是條件太弱、實作有錯，也可能只是策略沒找到推理步驟。</p>
+<p>例如 <code>ensures { result &lt; 100 }</code> 允許固定回傳 0。若你真正要的是兩個小整數中的較大值，規格就必須說出結果和輸入的關係。證明助理無從猜測遺漏的意圖。</p>
+</section>
+<section id="arch">
+<small>03　 /　 ARCHITECTURE</small>
+<h2>一份 MIR，兩條需要銜接的路徑</h2>
+<p>先看程式如何變成位元組。MIR 是編譯器的中間表示，Rattle 在這一層定義正式的執行語意。前端負責把原始碼轉成 MIR，這一步的忠實度仍需信任。</p>
+<figure class="flow" aria-label="編譯路徑"><div><b>原始碼</b>.rt 與合約</div><span>→</span><div><b>前端</b>解析、降階至 MIR</div><span>→</span><div><b>後端</b>產生執行檔位元組</div><span>→</span><div><b>目標模型</b>x86-64 與 Linux 行程</div></figure>
+<p>再看為何可以相信結果。程式邏輯把合約套在 MIR 的執行行為上。借用檢查器協助選出所有權推導，證明產生器留下需要作者補齊的目標。最後由 AnTT 檢查證明。</p>
+<figure class="flow" aria-label="證明路徑"><div><b>MIR ＋ 合約</b>定義應證的性質</div><span>→</span><div><b>推導與目標</b>借用、算術、結果</div><span>→</span><div><b>證明項</b>自動策略或手寫</div><span>→</span><div><b>AnTT</b>檢查推導是否成立</div></figure>
+<h3>兩條路在哪裡接起來？</h3>
+<p>關鍵是後端的 <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/compiler/backend/refinement/README.md"><code>IsCompiledFrom</code> 定理</a>。對已證明不會發生語意錯誤、沒有外部程式碼的 MIR，在模型假設與例外範圍內，執行檔的每次公平執行都要能對應到 MIR 的一次公平執行。公平表示執行緒不會一直被剝奪執行機會。對照重點包括系統呼叫及回覆的次序和結束方式，執行階段管理記憶體、執行緒與等待的呼叫另計。</p>
+<p>最佳化可以改變指令數量和暫存器配置。只要模型觀察到的行為符合定理，兩邊不必逐條指令相同。這也解釋了為什麼定理沒有承諾耗時相同。</p>
+</section>
+<section id="src">
+<small>04　 /　 SOURCE MAP</small>
+<h2>讀原始碼時，先找規格再找證明</h2>
+<p>倉庫根目錄有三個相互依賴的專案。<a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md">rattle/</a> 放語言、編譯器、程式邏輯與標準函式庫。<a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt/README.md">antt/</a> 提供表達規格與檢查證明的工具。<a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/x86-model/README.md">x86-model/</a> 以 Lean 和 AnTT 描述處理器與使用者行程。該模型的二進位執行器只提供 Lean 版。</p>
+<h3>沿著編譯器尋找證明責任</h3>
+<table><thead><tr><th>rattle/ 下的路徑</th><th>閱讀時追蹤的問題</th></tr></thead><tbody>
+<tr><td>logic/</td><td>MIR 的一步執行代表什麼？這裡用 AnTT 定義語意和推理規則。證明成立的含義由這些定義決定。</td></tr>
+<tr><td><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/compiler/proving/statements/README.md">compiler/proving/statements</a></td><td>多條合約如何合併？底層的 spec 是對一次執行的述詞，前提、回傳值與允許的行為可一起描述。</td></tr>
+<tr><td><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/compiler/proving/derivation/README.md">compiler/proving/derivation</a></td><td>根據借用檢查結果挑選型別規則，記錄哪些位置可能已移動或借出。分支匯合時合併可能狀態。</td></tr>
+<tr><td><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/compiler/proving/proof-terms/README.md">compiler/proving/proof-terms</a></td><td>將推導轉成待證目標，再由答案組合出證明。AnTT 會重新檢查，所以推導產生器本身可以出錯而被攔下。</td></tr>
+<tr><td><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/compiler/backend/refinement/README.md">compiler/backend/refinement</a></td><td>讀完定理，接著讀 Limits。只有一起看，才能判斷保證是否適用於自己的程式。</td></tr>
+</tbody></table>
+<h3>一個 crate 裡有哪幾種檔案？</h3>
+<p>以 <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/vec/vec/BUILD.bazel">vec 的建置規則</a>為入口。它宣告一個依賴標準函式庫的 <code>rattle_library</code>。crate 是編譯單元，程式與合約放在 <code>src/</code>，合約用到的定義放在 <code>specs/</code>，證明放在 <code>proofs/</code>。若有跨 crate 共用的引理，還要讀 <code>lemmas/</code>。</p>
+<p>審查行為時，先讀建置設定與合約引用的定義，確認沒有跳過模組。想知道證明怎麼完成，再從 <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/vec/vec/proofs/Lib.antt">proofs/Lib.antt</a> 的匯出追到 Methods 和 Traits。這樣能分開判斷「承諾寫對了嗎」和「推理怎麼成立」。</p>
+<h3>第一個編譯器從哪裡來？</h3>
+<p>Rattle 的主編譯器用自身語言撰寫。<a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md#bootstrapping">自舉流程</a>先用 Cargo 建置 Rust 實作的 AnTT，由 AnTT 執行以 AnTT 寫的小型編譯器，編出第一版主編譯器。接下來編譯器重編自己四次，最後兩次 O3 產物須逐位元組一致。</p>
+<p>一致性可以檢查自舉是否穩定。最終工具仍連結 AnTT 與 musl，建置它時也略過證明。官方另以 AnTT 重新檢查後端證明，以減少讓編譯器自我背書的問題。</p>
+</section>
+<section id="syntax">
+<small>05　 /　 LANGUAGE</small>
+<h2>用 max 讀懂三種檔案</h2>
+<p>先把指標和借用放一旁。以下依官方 <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/separate/a/src/lib.rt#L24-L29">max 範例</a>改寫，將比較方向反過來。片段省略所在 crate 的匯入和證明，供逐行閱讀。</p>
+<figure class="source"><figcaption>src/lib.rt　 ·　教學改寫</figcaption>
+<pre><i>#[total]</i>
+<b>pub fn</b> bigger(a: u8, b: u8) -&gt; u8
+    <b>ensures</b> { result ≡ specs.larger a b }
+{
+    <b>if</b> b &lt; a { a } <b>else</b> { b }
+}</pre></figure>
+<ol>
+<li><code>#[total]</code> 要求函式不 panic，且在執行緒不被餓死等假設下終止。可能阻塞的 I/O 不適合此標註，資源耗盡仍是例外。</li>
+<li><code>u8</code> 的值域是 0 到 255。合約裡用自然數描述它，函式本體仍受機器整數範圍限制。</li>
+<li><code>≡</code> 表示相等。<code>specs.larger a b</code> 是 AnTT 的函式套用，對應一般寫法 larger(a, b)。合約不在執行時求值。</li>
+<li>最後一行的分支運算式提供回傳值。兩數相等時這個版本選 b，原版選 a，規格只觀察數值，因此兩者一致。</li>
+</ol>
+<h3>規格檔說明「較大」的意思</h3>
+<p><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/separate/a/specs/Lib.antt#L8-L9">specs/Lib.antt</a> 將 larger 定義為接收兩個自然數、回傳自然數的函式。它用 <code>ltb</code> 比較第一個值是否小於第二個值，再用 <code>cond</code> 選取結果。合約不能直接呼叫任意 Rattle 函式，這層定義讓 AnTT 可以推理。</p>
+<table><thead><tr><th>改寫版走的分支</th><th>如何推出與規格一致</th></tr></thead><tbody>
+<tr><td>b &lt; a</td><td>回傳 a。規格中的 a &lt; b 為假，也選 a。</td></tr>
+<tr><td>b ≥ a</td><td>回傳 b。若 a &lt; b，規格同樣選 b。若 a = b，規格選 a，兩值相等。</td></tr>
+</tbody></table>
+<h3>證明檔處理分支</h3>
+<p>原版的 <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/separate/a/proofs/Lib.antt#L21-L22">proofs/Lib.antt</a> 填入 <code>needs.max-needs</code> 的 <code>returns</code> 欄位。<code>known</code> 帶入已知事實，<code>elim</code> 將分支分開，兩側都用 <code>grind_qf</code> 嘗試等式與算術推理。改寫版的名稱與分支條件已變，原證明不能直接照貼。</p>
+<h3>幾個和 Rust 習慣不同的地方</h3>
+<table><thead><tr><th>一般 Rattle 寫法</th><th>需要交代的條件</th></tr></thead><tbody>
+<tr><td><code>a + b</code></td><td>證明不溢位。若 a 是 u8，a + 1 需要 a &lt; 255。刻意要環繞時用 wrapping_add。</td></tr>
+<tr><td><code>a / b</code></td><td>證明除數非零且商不溢位。有號整數最小值除以 −1 是容易漏掉的情況。</td></tr>
+<tr><td><code>xs[i]</code></td><td>證明 i 在範圍內。字串切片還要符合字元邊界。</td></tr>
+<tr><td><code>&amp;mut</code></td><td>以 old 描述呼叫前的值，new 描述借用結束時的值。共享參照用 now 表示當下指向的值。</td></tr>
+</tbody></table>
+<p><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md#starting-without-proofs">Rust 方言</a>可由 .rs 或 <code>#![dialect(Rust)]</code> 啟用，部分檢查失敗會 panic。即使沒寫功能合約，仍可進行安全性證明。這和關閉所有證明的 <code>--unproved</code> 有根本差異。</p>
+</section>
+<section id="usage">
+<small>06　 /　 WORKFLOW</small>
+<h2>怎麼建置、測試和判讀結果</h2>
+<div class="note"><strong>以下為官方流程的閱讀示例，未在本機執行。</strong> 本頁無需安裝。指令假設已有可信的完整原始碼與工具環境，工作目錄為上游的 <code>rattle/</code> 子目錄。macOS 無法直接依此流程原生建置。</div>
+<h3>先確認環境與階段</h3>
+<p><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md#getting-started">官方前置條件</a>包括支援 AVX2 的 x86-64 Linux、16 GiB 記憶體、約 10 GB 磁碟、網路、gcc 及以 bazel 名稱提供的 Bazelisk。從原始碼自舉另需 32 GiB 記憶體、rustup、Bash 4.4 以上、GNU coreutils 8.31 以上，以及相鄰的 antt 和 x86-model 目錄。</p>
+<p>上游用 <code>./bootstrap.sh</code> 產生 <code>build/rattle</code>，需先備妥指定的 Rust musl 目標。官方估計 12 核心約需 4 至 6 小時。以下直接從已有編譯器的階段閱讀。</p>
+<figure class="source"><figcaption>Shell　 /　驗證並執行 cat，再跑獨立的 stack 測試</figcaption>
+<pre><b>printf</b> 'rattle\n' | <i>bazel run</i> //tests/programs/cat
+<i>bazel test</i> //tests/runner/stack:stack_test</pre></figure>
+<p>第一行預期在標準輸出看到 <code>rattle</code> 和換行。第二行執行另一個 crate 的測試，無法用它判定 cat 的輸出。初次建置也會檢查邏輯與標準函式庫，應把建置訊息和程式輸出分開看。</p>
+<h3>看起來只是一行輸出，為何需要迴圈？</h3>
+<p><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/cat/src/main.rt">cat 的 main.rt</a> 每輪讀取最多 4096 位元組，讀到零表示結束。一次 write 可能只寫出一部分，<code>write_all</code> 便切掉已寫出的前綴，再處理剩餘資料。假設讀到 6 bytes、首次只寫出 4 bytes，下次就從第 5 個 byte 繼續，避免重複寫出前四個。</p>
+<p>成功時 main 回傳 0，錯誤時回傳 1。它要求不 panic，輸入卻可能永遠不結束。這是理解 <code>#[never_panics]</code> 與 <code>#[total]</code> 差異的好例子。</p>
+<h3>改自己的程式時</h3>
+<ol>
+<li>在 Bazel 套件中用 <code>rattle_binary</code> 對應 <code>src/main.rt</code>，或用 <code>rattle_library</code> 對應 <code>src/lib.rt</code>。宣告依賴，並把合約用到的詞彙放進 specs。</li>
+<li>若套件為 demo、目標為 sample，可用下面的示意指令。目標名稱需換成實際設定。</li>
+</ol>
+<figure class="source"><figcaption>Shell　 /　假設的 Bazel 目標，依序為局部與完整檢查</figcaption>
+<pre><i>bazel run</i> //demo:sample.dev -- --only bigger
+<i>bazel build</i> //demo:sample</pre></figure>
+<p>局部檢查只看指定前綴。若出現 open goal，先讀當下已知事實，再查契約是否足夠、分支是否漏掉邊界。可以在未完成的證明填 <code>?</code> 查看缺少的型別，補齊後再完整建置。正常成功時可能沒有逐條證明訊息，仍須檢查公理、跳過的模組和最終程式的驗證狀態。</p>
+<p><strong>特別留意</strong> <code>proved = False</code> 與 <code>rattle build --unproved</code>。前者會跳過該規則及其依賴的證明，後者直接略過證明。這類產物即使只用安全語法也可能破壞記憶體。</p>
+</section>
+<section id="vec">
+<small>07　 /　 CASE STUDY</small>
+<h2>追蹤 Vec.at，從迴圈到指標</h2>
+<p>這裡研究的是測試專案自製的 Vec。沿著 <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/vec/vec/src/lib.rt">src/lib.rt 的符號連結</a>，會找到 <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/third_party/nomicon/tests/programs/vec/vec/src/lib.rt#L10-L21">third_party/nomicon 中的實作</a>。程式保存 buffer、capacity 與 len；合約透過 <code>Owns</code> 的 ghost 定義，把向量看成元素清單。容量為 5、長度為 3，只有前三個元素可以讀取。</p>
+<h3>① 呼叫端如何取得嚴格小於？</h3>
+<figure class="source"><figcaption>clone 的控制流程　 /　推理用虛擬碼</figcaption>
+<pre>i ← 0
+<b>while</b> i ≠ len
+    x ← <i>at(i)</i>
+    將 x 的複本寫入新緩衝區的第 i 格
+    i ← i + 1</pre></figure>
+<p><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/third_party/nomicon/tests/programs/vec/vec/src/lib.rt#L88-L106">clone 實作</a>在每輪開始時都需要「0 ≤ i ≤ len」這個不變量，也就是每次回到迴圈入口都成立的條件。它和迴圈守衛提供不同資訊。</p>
+<table><thead><tr><th>時機</th><th>長度為 3 時的推理</th></tr></thead><tbody>
+<tr><td>初始化</td><td>i = 0，滿足 0 ≤ 3。若長度是 0，則連第一輪都不會進入。</td></tr>
+<tr><td>進入本體</td><td>i ≤ 3 且 i ≠ 3，推出 i &lt; 3。這正是呼叫 at 需要的前提。</td></tr>
+<tr><td>回到入口</td><td>因為 i &lt; 3，故 i + 1 ≤ 3。已複製的前綴多一項，不變量繼續成立。</td></tr>
+<tr><td>離開</td><td>i = 3，三項都已複製，不會讀取索引 3。</td></tr>
+</tbody></table>
+<p>在<a href="#top">頁首練習</a>選 4 就能看見反例。4 ≠ 3 為真，4 &lt; 3 卻為假。若有人把步長改成 2，索引可能走到 0、2、4，這時從 2 回到入口的那一步就無法維持上界。</p>
+<p><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/vec/vec/proofs/Traits.antt#L105-L128">Traits.antt</a> 的 Ghost 同時記錄索引與上界。<a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/vec/vec/proofs/Traits.antt#L219-L244">呼叫前的證明</a>用 <code>grind</code> 得到 inside，接著以 length-map 把模型清單的長度換成解碼後清單的長度，才交給 at 的合約。手寫證明還要追蹤已填入的前綴與原始元素之間的複製關係。</p>
+<h3>② 合約承諾的是哪個值？</h3>
+<figure class="source"><figcaption>Vec.at　 /　上游合約節錄</figcaption>
+<pre><b>requires</b> { index &lt; length self.now }
+<b>ensures</b> { specs.IsAt self.now index result.now }</pre></figure>
+<p><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/vec/vec/specs/Elements.antt#L12-L13">Elements.antt 的 IsAt</a> 定義為用可失敗的查詢讀取清單時得到 <code>some x</code>。以上面的索引 2 為例，查詢結果是 some 86，回傳參照所指的值就必須是 86。這個述詞關注元素的值。若兩格內容一樣，單靠它無法區分兩個實體位址。</p>
+<h3>③ 有了索引上界，為什麼還要手寫證明？</h3>
+<p><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/third_party/nomicon/tests/programs/vec/vec/src/lib.rt#L68-L74">at 的本體</a>從 buffer 取得原始指標，移動 index 個元素，再建立共享參照。合法數字只解決了第一步。即使索引是 0，失效的指標也不能讀。</p>
+<ol>
+<li><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/vec/vec/specs/Buffer.antt">Buffer.antt</a> 描述向量擁有的配置，區分已存放元素的區段與剩餘空間。由此才能把清單上的推論接回實體記憶體。</li>
+<li><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/vec/vec/proofs/Methods.antt#L187-L222">Methods.antt 的 at-by_hand</a> 處理參照存活期限，開啟向量的共享視圖，取得標頭與元素資料，再把前提換成對內部模型的上界。</li>
+<li><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/vec/vec/proofs/Methods.antt#L223-L244">指標運算與回傳</a>利用 addressable_below 說明偏移後可定址，接著以 one_shared 取得單一元素的共享權限，連回合約要求的值。<code>unsafe</code> 區塊仍須驗證。</li>
+</ol>
+<div class="note"><strong>換成可變參照會多出什麼？</strong> <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/third_party/nomicon/tests/programs/vec/vec/src/lib.rt#L76-L84">at_mut</a> 還要描述借用結束後的向量。若把索引 1 的 42 改成 99，借用結束後清單應為 [17, 99, 86]。寫回條款透過 set 指定更新的位置，其餘元素保持原值。</div>
+<h3>④ 把相同思路放大到編譯器</h3>
+<p><a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/examples/exprc/README.md">exprc</a> 把運算式編成 x86 Linux 執行檔。以後序式 <code>2 3 add 4 mul</code> 為例，先得到 5，再乘以 4，預期輸出 20。要驗證編譯器，可以先定義直譯器，再要求產出的位元組在模型中印出和直譯器相同的結果。</p>
+<p>exprc 的 <code>compile</code> 合約使用 Prints 把位元組連到 AnTT 版的直譯規格。這裡有兩層編譯需區分。Rattle 後端負責保存 exprc 本身的 MIR 行為；exprc 的功能合約負責說明它產出的另一個程式會印出什麼。只有第一層，仍可能忠實執行一個把加法翻成減法的編譯器。</p>
+</section>
+<section id="limits">
+<small>08　 /　 TRUST BOUNDARIES</small>
+<h2>看到「驗證通過」時，還要問什麼？</h2>
+<p>先核對這是否為完整驗證、無外部程式碼的最終程式，再檢視它的 main 合約及所有前提。單獨的函式庫建置可能留下未證明模組，有些檢查要到整個程式連結時才會進行。</p>
+<table><thead><tr><th>要確認的層次</th><th>保證的界線</th></tr></thead><tbody>
+<tr><td>規格</td><td>要人審查合約、引入的定義與公理。即使證明成立，過弱的規格也可能容許錯誤結果。</td></tr>
+<tr><td>前端</td><td>原始碼到 MIR 仍可能誤選方法。若前端翻錯，證明可能對翻譯出的 MIR 完全正確，卻與讀者理解不同。</td></tr>
+<tr><td>驗證工具</td><td>需信任 AnTT 核心、展開與檢查語法的 elaborator、快取、建置規則，以及根據檢查結果寫出執行檔的驅動程式。不可混用不可信的建置快取。</td></tr>
+<tr><td>外部呼叫</td><td>C 函式的宣告合約視為公理，後端定理不覆蓋混合連結後的執行檔。</td></tr>
+<tr><td>機器與環境</td><td>模型與真實 CPU、Linux 的一致性有測試支持，尚無完整等價證明。I/O 定理描述系統呼叫，不保證資料最終持久寫入磁碟。</td></tr>
+<tr><td>進度與資源</td><td>堆疊、堆積或執行緒耗盡可使程式中止。即使定理允許某次呼叫立刻堆疊溢位，實務上仍須測量能否完成工作。也沒有時限或側通道保證。</td></tr>
+</tbody></table>
+<p><strong>值得研究的地方</strong>是能分別審查規格、實作與後端，讓呼叫端重用已證明的合約。<strong>付出的成本</strong>包括額外的數學模型、底層記憶體證明、專用建置流程及單一目標平台。若只是想借鏡它的設計，可以先在熟悉的語言裡為一個函式寫下前提、回傳條件和反例，再看測試涵蓋了哪幾項。</p>
+</section>
+<section id="refs">
+<small>09　 /　 READING LIST</small>
+<h2>回到上游，按問題選擇入口</h2>
+<ul>
+<li><strong>專案想做到什麼？</strong> <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/README.md">總覽與開放問題</a>、<a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md">自舉與建置說明</a>。</li>
+<li><strong>怎麼寫合約？</strong> <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md">語言指南</a>、<a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt/docs/primer.md">AnTT 入門</a>、<a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/BY_HAND.md">手寫證明指南</a>。</li>
+<li><strong>如何追到機器模型？</strong> <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/compiler/backend/refinement/README.md">後端定理</a>、<a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/x86-model/README.md">x86 與 Linux 模型</a>、<a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/examples/exprc/README.md">運算式編譯器</a>。</li>
+<li><strong>哪些前提還要審查？</strong> <a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md">威脅模型摘要</a>、<a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL_DETAILS.md">已知缺口與詳細假設</a>、<a href="https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt/docs/overview.md">AnTT 設計與限制</a>。</li>
+</ul>
+<p class="caption">本文依 <a href="https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56">anthropics/rattle · 3237c1496b</a> 的 GitHub 公開檔案整理。範例數值、圖解及互動推演為教學設計。原始碼節錄歸上游作者，保留各檔所列授權與來源。未安裝、建置或執行 Rattle。</p>
+</section>
+<footer><a href="#top">↑ 回到索引練習</a>　 ·　 RATTLE　/　繁體中文深讀指南</footer>
+</article>
+</main>
+<script>
+const theme = document.querySelector('#theme');
+function setTheme(dark) {
+  document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+  theme.setAttribute('aria-pressed', String(dark));
+}
+setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+theme.onclick = () => setTheme(document.documentElement.dataset.mode !== 'dark');
+
+const buttons = [...document.querySelectorAll('#pick button')];
+const cells = [...document.querySelectorAll('.cells div')];
+const verdict = document.querySelector('#verdict');
+buttons.forEach((button,i) => button.onclick = () => {
+  buttons.forEach((b,j) => b.setAttribute('aria-pressed', String(i === j)));
+  cells.forEach((c,j) => c.classList.toggle('sel',i === j));
+  verdict.textContent = i < 3
+    ? i + ' ≤ 3 且 ' + i + ' ≠ 3，所以 ' + i + ' < 3。可借用值為 ' + [17,42,86][i] + ' 的元素。'
+    : i === 3 ? '3 = 3，迴圈在此結束。索引 3 已超出範圍，不能呼叫 at(3)。'
+    : '4 ≠ 3，卻不符合 4 ≤ 3。單看迴圈條件會放行，原本的不變量排除了這種狀態。';
+});
+const links = [...document.querySelectorAll('nav a')];
+const sections = links.map(link => document.querySelector(link.hash));
+function markSection(){
+  const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+  const index = bottom ? sections.length - 1 : sections.filter(s => s.getBoundingClientRect().top <= 90).length - 1;
+  links.forEach((a,i) => i === index ? a.setAttribute('aria-current','location') : a.removeAttribute('aria-current'));
+}
+addEventListener('scroll',markSection,{passive:true});
+addEventListener('resize',markSection);
+markSection();
+</script>
+</body>
+</html>
